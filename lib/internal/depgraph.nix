@@ -304,7 +304,11 @@ let
         name: _: lib.unique (map (edge: edge.to) (edgesBySource.${name} or [ ]))
       ) baseNodes;
       nodes = lib.mapAttrs (name: node: node // { orderAfter = orderAfterMap.${name}; }) baseNodes;
-      edges = lib.unique directEdges;
+      edgeKeys = map (edge: "${edge.from}|${edge.to}|${edge.kind}") directEdges;
+      edgeIndex = builtins.listToAttrs (
+        lib.zipListsWith (key: edge: lib.nameValuePair key edge) edgeKeys directEdges
+      );
+      edges = builtins.attrValues edgeIndex;
       checkedNodes =
         if unknown != [ ] then
           let
@@ -418,24 +422,23 @@ let
           );
         }
       );
-      conflicts = lib.unique (
-        lib.concatMap (
-          name:
-          map (
-            conflict:
-            if name < conflict then
-              {
-                first = name;
-                second = conflict;
-              }
-            else
-              {
-                first = conflict;
-                second = name;
-              }
-          ) (lib.filter (conflict: builtins.hasAttr conflict enabledSet) graph.nodes.${name}.conflicts)
-        ) enabledNames
-      );
+      rawPairs = lib.concatMap (
+        name:
+        map (conflict: if name < conflict then "${name}|${conflict}" else "${conflict}|${name}") (
+          lib.filter (conflict: builtins.hasAttr conflict enabledSet) graph.nodes.${name}.conflicts
+        )
+      ) enabledNames;
+      uniqueConflictStrings = lib.unique rawPairs;
+      conflicts = map (
+        pairStr:
+        let
+          parts = lib.splitString "|" pairStr;
+        in
+        {
+          first = lib.head parts;
+          second = lib.last parts;
+        }
+      ) uniqueConflictStrings;
       order =
         if capabilityEdges == [ ] then
           lib.filter (name: builtins.hasAttr name enabledSet) graph.order

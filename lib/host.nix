@@ -127,6 +127,8 @@ let
           { inherit enable scope; };
     };
 
+  flakeExposedSet = lib.genAttrs lib.systems.flakeExposed (_: true);
+
   normalizeLegacyPackageName =
     package:
     let
@@ -136,7 +138,7 @@ let
     if
       package.explicitSystem == null
       && !(package.meta ? systems)
-      && builtins.elem suffix lib.systems.flakeExposed
+      && builtins.hasAttr suffix flakeExposedSet
     then
       lib.concatStringsSep "." (lib.init parts)
     else

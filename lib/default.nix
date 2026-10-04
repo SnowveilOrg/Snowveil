@@ -1056,8 +1056,7 @@ let
             else
               throw "cannot render outputs.expected scaffold value of type ${builtins.typeOf value}";
 
-          # outputs.expected 脚手架与 system 无关，提到顶层避免每个 system 重复渲染。
-          expectedScaffold = {
+          expectedScaffoldSource = renderNix {
             mode = "exact";
             hosts = map (host: host.name) discovered.hosts;
             homes = builtins.attrNames homeConfigurations;
@@ -1085,7 +1084,6 @@ let
               ) discovered.hosts
             );
           };
-          expectedScaffoldSource = renderNix expectedScaffold;
 
           # Validation calls that don't depend on system — lift to top level to avoid
           # redundant execution across systems

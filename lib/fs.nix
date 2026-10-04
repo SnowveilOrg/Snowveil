@@ -1,6 +1,8 @@
 { lib }:
 
 let
+  errors = import ./internal/errors.nix { inherit lib; };
+
   listDir =
     dir:
     let
@@ -63,7 +65,6 @@ let
       { }
     else
       let
-        errors = import ./internal/errors.nix { inherit lib; };
         value = import path;
       in
       if builtins.isAttrs value && !builtins.isFunction value then
@@ -90,13 +91,15 @@ let
           "default.nix"
           "nixos.nix"
           "home.nix"
+          "meta.nix"
         ];
         sharedMagic = [
           "options.nix"
           "default.nix"
         ];
         magicSet = lib.genAttrs magic (_: true);
-        relevant = walk dir magicSet;
+        relevantAll = walk dir magicSet;
+        relevant = lib.filter (file: file.base != "meta.nix") relevantAll;
         folderOf = file: lib.removeSuffix ("/" + file.base) file.rel;
         nameOf = folder: lib.replaceStrings [ "/" ] [ "." ] folder;
         folderRecords =
@@ -156,7 +159,7 @@ let
             ''
           else
             folderRecords;
-        fileIndex = builtins.listToAttrs (map (file: lib.nameValuePair file.rel file.path) relevant);
+        fileIndex = builtins.listToAttrs (map (file: lib.nameValuePair file.rel file.path) relevantAll);
         pathFor =
           folder: base:
           let
@@ -178,7 +181,8 @@ let
                 p = pathFor record.folder "home.nix";
               in
               lib.optional (p != null) p;
-            metaPath = dir + "/" + record.folder + "/meta.nix";
+            metaFilePath = pathFor record.folder "meta.nix";
+            metaPath = if metaFilePath != null then metaFilePath else dir + "/" + record.folder + "/meta.nix";
           in
           record
           // {
@@ -192,7 +196,7 @@ let
             home = shared ++ homeOnly;
             meta = {
               path = metaPath;
-              value = readMetadata metaPath;
+              value = if metaFilePath != null then readMetadata metaFilePath else { };
             };
           };
         records = map recordFor checkedFolders;

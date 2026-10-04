@@ -34,9 +34,23 @@ let
   profileTools = import ./internal/profiles.nix { inherit lib; };
   errors = import ./internal/errors.nix { inherit lib; };
 
+  readDirAt =
+    rel:
+    let
+      target = projectRoot + "/" + rel;
+    in
+    if builtins.pathExists target then builtins.readDir target else { };
+
   listDirAt =
     rel:
-    if builtins.pathExists (projectRoot + "/" + rel) then fs.listDir (projectRoot + "/" + rel) else [ ];
+    let
+      entries = readDirAt rel;
+    in
+    map (name: {
+      inherit name;
+      type = entries.${name};
+    }) (builtins.attrNames entries);
+
   onlyDirs = es: lib.filter (e: e.type == "directory") es;
   onlyFiles = es: lib.filter (e: e.type == "regular") es;
   nixFiles = es: lib.filter (e: lib.hasSuffix ".nix" e.name) (onlyFiles es);
@@ -48,15 +62,15 @@ let
 
   namedOutputsAt =
     dir:
-    map
-      (d: {
-        inherit (d) name;
-        path = projectRoot + "/${dir}/" + d.name + "/default.nix";
-        meta = readMetadata (projectRoot + "/${dir}/" + d.name + "/meta.nix");
-      })
-      (
-        lib.filter (d: hasEntry (listDirAt ("${dir}/" + d.name)) "default.nix") (onlyDirs (listDirAt dir))
-      );
+    let
+      entries = readDirAt dir;
+      subdirs = lib.filter (name: entries.${name} == "directory") (builtins.attrNames entries);
+    in
+    map (name: {
+      inherit name;
+      path = projectRoot + "/${dir}/" + name + "/default.nix";
+      meta = readMetadata (projectRoot + "/${dir}/" + name + "/meta.nix");
+    }) (lib.filter (name: (readDirAt "${dir}/${name}") ? "default.nix") subdirs);
 
   hostFragmentFiles = [
     "hardware.nix"
@@ -220,25 +234,27 @@ let
     path = projectRoot + "/packages/" + d.name + "/default.nix";
     meta = readMetadata (projectRoot + "/packages/" + d.name + "/meta.nix");
     explicitSystem = null;
-  }) (lib.filter (d: hasEntry (listDirAt ("packages/" + d.name)) "default.nix") rawPackageDirs);
+  }) (lib.filter (d: (readDirAt ("packages/" + d.name)) ? "default.nix") rawPackageDirs);
 
   systemFirstPackages = lib.concatMap (
     systemDir:
-    if hasEntry (listDirAt ("packages/" + systemDir.name)) "default.nix" then
+    let
+      subEntries = readDirAt ("packages/" + systemDir.name);
+    in
+    if subEntries ? "default.nix" then
       [ ]
     else
+      let
+        subDirs = lib.filter (name: subEntries.${name} == "directory") (builtins.attrNames subEntries);
+      in
       map
-        (d: {
-          inherit (d) name;
-          path = projectRoot + "/packages/" + systemDir.name + "/" + d.name + "/default.nix";
-          meta = readMetadata (projectRoot + "/packages/" + systemDir.name + "/" + d.name + "/meta.nix");
+        (name: {
+          inherit name;
+          path = projectRoot + "/packages/" + systemDir.name + "/" + name + "/default.nix";
+          meta = readMetadata (projectRoot + "/packages/" + systemDir.name + "/" + name + "/meta.nix");
           explicitSystem = systemDir.name;
         })
-        (
-          lib.filter (d: hasEntry (listDirAt ("packages/" + systemDir.name + "/" + d.name)) "default.nix") (
-            onlyDirs (listDirAt ("packages/" + systemDir.name))
-          )
-        )
+        (lib.filter (name: (readDirAt ("packages/" + systemDir.name + "/" + name)) ? "default.nix") subDirs)
   ) rawPackageDirs;
 
   hosts = lib.filter (host: host != null) (map parseHostDir (onlyDirs (listDirAt "hosts")));
@@ -371,17 +387,15 @@ in
   packages = directPackages ++ systemFirstPackages;
 
   overlays =
-    map
-      (d: {
-        inherit (d) name;
-        path = projectRoot + "/overlays/" + d.name + "/default.nix";
-        meta = readMetadata (projectRoot + "/overlays/" + d.name + "/meta.nix");
-      })
-      (
-        lib.filter (d: hasEntry (listDirAt ("overlays/" + d.name)) "default.nix") (
-          onlyDirs (listDirAt "overlays")
-        )
-      );
+    let
+      entries = readDirAt "overlays";
+      subdirs = lib.filter (name: entries.${name} == "directory") (builtins.attrNames entries);
+    in
+    map (name: {
+      inherit name;
+      path = projectRoot + "/overlays/" + name + "/default.nix";
+      meta = readMetadata (projectRoot + "/overlays/" + name + "/meta.nix");
+    }) (lib.filter (name: (readDirAt ("overlays/" + name)) ? "default.nix") subdirs);
 
   apps = namedOutputsAt "apps";
   shells = namedOutputsAt "shells";
@@ -391,7 +405,7 @@ in
     let
       path = projectRoot + "/formatter/default.nix";
     in
-    if hasEntry (listDirAt "formatter") "default.nix" then
+    if (readDirAt "formatter") ? "default.nix" then
       {
         inherit path;
         meta = readMetadata (projectRoot + "/formatter/meta.nix");
@@ -403,7 +417,7 @@ in
     let
       path = projectRoot + "/deploy/default.nix";
     in
-    if hasEntry (listDirAt "deploy") "default.nix" then
+    if (readDirAt "deploy") ? "default.nix" then
       {
         inherit path;
         meta = readMetadata (projectRoot + "/deploy/meta.nix");
