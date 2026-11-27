@@ -250,12 +250,12 @@ homes/<user>/
 
 | 文件 | output key | system 来源 |
 | ---- | ---------- | ----------- |
-| `homes/&lt;user&gt;/default.nix` | `homeConfigurations.&lt;user&gt;` | `mkFlake` 的 `systems` 首项 |
+| `homes/&lt;user&gt;/default.nix` | `homeConfigurations.&lt;user&gt;` | `meta.nix` 的 `system`（若声明），否则 `mkFlake` 的 `systems` 首项 |
 | `homes/&lt;user&gt;/&lt;host&gt;.nix` | `homeConfigurations."&lt;user&gt;@&lt;host&gt;"` | 对应主机目录的 system |
 
 ::: warning 全局 home 的 system
 
-`homeConfigurations.&lt;user&gt;` 使用 `systems` 的第一个元素作为 system。若 `systems` 含多个架构，全局 home 将只对第一个架构有效。需要多架构全局 home 时，建议将用户明确关联到各架构的主机（通过 `&lt;host&gt;.nix`），或在 `homes/&lt;user&gt;/meta.nix` 中声明 `system`（待实现）。
+`homeConfigurations.&lt;user&gt;` 默认使用 `systems` 的第一个元素作为 system。若 `systems` 含多个架构，全局 home 将只对第一个架构有效。可在 `homes/&lt;user&gt;/meta.nix` 中声明 `system = "&lt;system&gt;"` 覆盖该默认值；声明值必须是合法系统标识符，否则组合阶段报错。`&lt;host&gt;.nix` 形式的 home 不受该字段影响，始终取主机声明的 system。
 
 :::
     
@@ -280,7 +280,13 @@ homes/<user>/
 
 ### meta.nix 字段（homes）
 
-homes 目录当前不读取 `meta.nix`；保留位置供未来使用（如声明全局 home 的 system）。
+`homes/&lt;user&gt;/meta.nix` 仅作为元数据读取（不参与 host 关联，也不会被当作 `&lt;host&gt;.nix`）：
+
+| 字段 | 类型 | 默认值 | 说明 |
+| ---- | ---- | ------ | ---- |
+| `system` | `string` | `null` | 全局 home（`default.nix`）使用的系统架构；`null` 时回退 `mkFlake` 的 `systems` 首项。非法值在组合阶段报错。 |
+
+`meta.nix` 不影响主机关联 home（`&lt;host&gt;.nix`）的 system，后者始终取自主机目录声明。
 
 ---
 

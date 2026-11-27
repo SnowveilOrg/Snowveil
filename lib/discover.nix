@@ -263,13 +263,15 @@ let
   homes = map (
     directory:
     let
-      files = nixFiles (listDirAt ("homes/" + directory.name));
+      entries = listDirAt ("homes/" + directory.name);
+      files = nixFiles entries;
       defaultPath =
         let
           path = projectRoot + "/homes/" + directory.name + "/default.nix";
         in
         if hasEntry files "default.nix" then path else null;
-      hostFiles = lib.filter (file: file.name != "default.nix") files;
+      # meta.nix 仅作元数据，不视为 host 关联 home
+      hostFiles = lib.filter (file: file.name != "default.nix" && file.name != "meta.nix") files;
       hostModules = builtins.listToAttrs (
         map (
           file:
@@ -278,10 +280,15 @@ let
           )
         ) hostFiles
       );
+      meta =
+        if hasEntry entries "meta.nix" then
+          readMetadata (projectRoot + "/homes/" + directory.name + "/meta.nix")
+        else
+          { };
     in
     {
       user = directory.name;
-      inherit defaultPath hostModules;
+      inherit defaultPath hostModules meta;
       hosts = builtins.attrNames hostModules;
     }
   ) (onlyDirs (listDirAt "homes"));

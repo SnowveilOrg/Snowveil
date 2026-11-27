@@ -66,6 +66,6 @@
 
 - module 目录的 `meta.nix` 用于模块依赖和顺序，见[模块依赖](/guide/module-dependencies)。
 - profile 文件是 `profiles/<name>.nix`，不是 `meta.nix`；见[Roles、Profiles 与 Modules](/guide/composition)。
-- 当前 `homes/` 不读取 `meta.nix`。配置放在 `homes/<user>/default.nix` 或 `homes/<user>/<host>.nix`。
+- `homes/<user>/meta.nix` 仅作元数据：可声明 `system`（字符串）覆盖全局 home 的架构，默认回退 `mkFlake` 的 `systems` 首项；`<host>.nix` 形式的 home 始终使用主机声明的 system，不受该字段影响。
 
 字段的完整、实现级约束和兼容字段请阅读[Discovery Specification](/reference/discovery)。

@@ -837,6 +837,7 @@ let
       '';
       homeGlobal = pkgs.runCommand "snowveil-home-global" { } ''
         printf '%s\n' "${exampleHomeGlobal.config.home.username}" > "$out"
+        test "${exampleHomeGlobal.pkgs.stdenv.hostPlatform.system}" = "x86_64-linux"
       '';
       homeEmbedded = pkgs.runCommand "snowveil-home-embedded" { } ''
         test "${exampleEmbeddedHome.home.username}" = "rhencloud"

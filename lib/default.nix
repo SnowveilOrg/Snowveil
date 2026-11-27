@@ -998,14 +998,36 @@ let
             ) discovered.libFiles
           );
 
+          # homes/<user>/meta.nix 可声明全局 home 的 system（可选）。
+          # 声明后必须属于已知系统标识符，否则在组合阶段报错。
+          homeGlobalSystems = builtins.listToAttrs (
+            map (
+              h:
+              let
+                declared = (h.meta or { }).system or null;
+              in
+              lib.nameValuePair h.user (
+                if declared == null then
+                  null
+                else if !builtins.isString declared || !builtins.hasAttr declared knownSystemsSet then
+                  throw "homes/${h.user}/meta.nix declares an unknown system '${toString declared}'"
+                else
+                  declared
+              )
+            ) discovered.homes
+          );
           homeConfigurations =
             let
               global = lib.listToAttrs (
                 map (
                   h:
+                  let
+                    declaredSystem = homeGlobalSystems.${h.user};
+                    finalSystem = if declaredSystem == null then lib.head systems else declaredSystem;
+                  in
                   lib.nameValuePair h.user (mkHome {
                     inherit (h) user;
-                    system = lib.head systems;
+                    system = finalSystem;
                     extraSpecialArgs = extraHomeSpecialArgs;
                     inherit
                       extraModules
@@ -1013,7 +1035,9 @@ let
                       nixpkgsConfig
                       extraOverlays
                       ;
-                    _pkgs = pkgsBySystem.${lib.head systems};
+                    # system 属于 packageSystems 时复用共享 pkgs；meta 声明了
+                    # 其他架构时交由 mkHome 经 __memo 懒构建，避免强制求值无关系统
+                    _pkgs = pkgsBySystem.${finalSystem} or null;
                     __memo = flakePkgsMemo;
                   })
                 ) (lib.filter (homeRecord: homeRecord.defaultPath != null) discovered.homes)
