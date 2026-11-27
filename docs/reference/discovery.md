@@ -312,7 +312,9 @@ modules/<path>/home.nix     →  同上
 
 示例：`modules/desktop/hyprland/nixos.nix` → 模块名 `desktop.hyprland`
 
-模块名重复（不同路径映射到同一名称）时，发现阶段 `throw` 报错。
+目录名本身允许含 `.`（如 `modules/desktop.hyprland/`），因为 `/` 与 `.` 都映射为模块名中的 `.`：两者语义等价。但不建议在同一项目中混用两种写法表达相近的层次，容易意外碰撞。
+
+模块名重复（不同路径映射到同一名称）时，发现阶段 `throw` 报错，错误信息列出该名字的全部冲突目录。
 
 ### 角色过滤
 

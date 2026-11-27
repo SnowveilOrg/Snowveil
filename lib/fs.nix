@@ -113,42 +113,20 @@ let
                 builtins.listToAttrs (map (file: lib.nameValuePair (folderOf file) true) relevant)
               )
             );
-        # Detect name collisions by folding over sorted records
-        collisionCheck =
-          lib.foldl'
-            (
-              acc: record:
-              if acc.prev != null && acc.prev.name == record.name then
-                acc
-                // {
-                  collisions = acc.collisions ++ [
-                    {
-                      name = record.name;
-                      paths = [
-                        acc.prev.folder
-                        record.folder
-                      ];
-                    }
-                  ];
-                  prev = record;
-                }
-              else
-                acc // { prev = record; }
-            )
-            {
-              prev = null;
-              collisions = [ ];
-            }
-            (lib.sort (a: b: a.name < b.name || (a.name == b.name && a.folder < b.folder)) folderRecords);
+        # 按模块名分组检测冲突：同一名字的所有目录一次性完整列出，
+        # 保证三方及以上冲突也能报告全部路径。
+        collisionGroups = lib.filterAttrs (_: group: builtins.length group > 1) (
+          lib.groupBy (record: record.name) folderRecords
+        );
         collisionDetails = lib.concatMapStringsSep "\n" (
-          item:
+          name:
           let
-            paths = map (folder: dir + "/${folder}") item.paths;
+            paths = map (record: toString (dir + "/${record.folder}")) collisionGroups.${name};
           in
-          "  - '${item.name}': ${lib.concatStringsSep ", " (map toString paths)}"
-        ) collisionCheck.collisions;
+          "  - '${name}': ${lib.concatStringsSep ", " paths}"
+        ) (builtins.attrNames collisionGroups);
         checkedFolders =
-          if collisionCheck.collisions != [ ] then
+          if collisionGroups != { } then
             throw ''
               module discovery detected name collisions
 
