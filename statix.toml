@@ -1,0 +1,5 @@
+# manual_inherit_from (W04) 在当前 statix 版本中会产生误报：
+# 对 lib/default.nix 等文件中的非 inherit 位置误报，无法通过改写代码消除。
+# 若上游修复该 lint，应从此列表移除并恢复检查。
+disabled = ["manual_inherit_from"]
+ignore = [".direnv"]

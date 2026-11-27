@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: DeterminateSystems/nix-installer-action@v23
+
+      - uses: DeterminateSystems/magic-nix-cache-action@v15
+
+      - name: Flake check (evaluation)
+        run: nix flake check --no-build
+
+      - name: Build checks
+        run: |
+          nix build \
+            .#checks.x86_64-linux.profiles \
+            .#checks.x86_64-linux.examplereal \
+            .#checks.x86_64-linux.testsForHost \
+            --no-link
+
+      - name: Nix formatting gate
+        run: |
+          files=(
+            flake.nix
+            lib/default.nix
+            lib/discover.nix
+            lib/fs.nix
+            lib/host.nix
+            lib/patches.nix
+            lib/schema.nix
+            lib/sops.nix
+            lib/source.nix
+            lib/user.nix
+            lib/internal/depgraph.nix
+            lib/internal/errors.nix
+            lib/internal/modules.nix
+            lib/internal/options.nix
+            lib/internal/outputs.nix
+            lib/internal/profiles.nix
+            lib/internal/utils.nix
+            lib/internal/validation.nix
+            tests/flake-checks/default.nix
+          )
+          nix shell nixpkgs#nixfmt-rfc-style \
+            --command nixfmt --check "${files[@]}"
+
+      - name: Statix lint
+        run: nix shell nixpkgs#statix --command statix check .
