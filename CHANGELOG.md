@@ -6,6 +6,13 @@
 
 ## [Unreleased] — 0.5.0-dev
 
+### 修复
+
+- 修复模块发现路径拼接缺少分隔符的错误（`dir + "/" + folder` 在 Nix 中会丢失 `/`，导致含点号目录名的 meta.nix 回退路径与冲突错误路径损坏）。
+- 模块名冲突报错现在一次性列出同一名字的全部冲突目录（原先按相邻配对折叠，三方及以上冲突路径不完整）。
+- 顶层 `lib.sops` 导出的裸工厂函数无法直接使用（缺少必需的 `projectRoot`），现以 `lib.mkSops { projectRoot; ... }` 工厂形式导出并在文档中说明获取方式。
+- 修复 `examples/module-overrides` 中已移除的 `gnome.nautilus` 引用（当前 nixpkgs 中为顶层 `nautilus`）。
+
 ### 新增
 
 - **Profile 继承**：属性集形式的 profile 可通过 `extends = [ ... ];` 组合其他 profile，支持多重与传递继承，并检测未知父项和继承循环。
@@ -43,6 +50,12 @@
 - `snowveil-discovery` 增加 schema、规范、框架版本和 system 元数据；新增稳定 DOT 图输出。
 - `snowveil.sops.secret` 支持传入 `config` 后返回可直接合并的普通 option 属性集。
 - `users/<name>/` 目录：用户成为一等实体，框架在对应主机自动生成 `users.users.<name>` 与 `users.groups.<name>`。
+- 扁平 mkFlake 参数现在真正输出 deprecation trace（文档早已承诺，实现缺失），提示迁移到嵌套命名空间参数。
+
+### 移除
+
+- `lib/v1/` 命名空间（未被 `flake.nix` 导出、无测试引用，为不可达死代码）。
+- `lib/internal/errors.nix` 中 16 个无调用方的错误构造函数；outputs.* 校验错误消息目前内联在 `validation.nix`，后续会统一收敛。
 
 ### 破坏性变更
 
