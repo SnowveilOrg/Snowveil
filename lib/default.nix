@@ -1148,6 +1148,20 @@ let
                   nixos = sideReport "nixos";
                   home = sideReport "home";
                 };
+              usedPackageNames = lib.unique (
+                lib.concatMap (host: map (package: package.name) (hostPackagesPlan.${host} or [ ])) (
+                  builtins.attrNames discovered.hostsByName
+                )
+              );
+              usedPackageSet = lib.genAttrs usedPackageNames (_: true);
+              # 使用规范化后的 packageDefs（剥离 legacy system 后缀），保证
+              # packages/<name>.<system>/ 目录以 <name> 名正确匹配主机选择。
+              unusedPackages = lib.filter (package: !builtins.hasAttr package.name usedPackageSet) (
+                lib.filter (package: package.meta.enable or true) packageDefs
+              );
+              homesWithoutUserMeta = lib.filter (
+                home: !builtins.hasAttr home.user discovered.usersByName
+              ) discovered.homes;
               findings =
                 lib.optionals (!hasHomeManager && hostsWithHomes != [ ]) [
                   {
@@ -1156,6 +1170,16 @@ let
                     message = "hosts ${lib.concatStringsSep ", " hostsWithHomes} have associated homes but no home-manager input is wired; add home-manager to flake inputs";
                   }
                 ]
+                ++ map (home: {
+                  severity = "error";
+                  kind = "home_without_user_meta";
+                  message = "homes/${home.user}/ has no matching users/${home.user}/meta.nix; the user cannot be attached to any host and host-bound homes are rejected";
+                }) homesWithoutUserMeta
+                ++ map (package: {
+                  severity = "warning";
+                  kind = "unused_package";
+                  message = "package '${package.name}' is defined in packages/ but not selected by any host via snowveil.packages";
+                }) unusedPackages
                 ++
                   lib.concatMap
                     (

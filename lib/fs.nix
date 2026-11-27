@@ -13,6 +13,7 @@ let
       type = entries.${name};
     }) (builtins.attrNames entries);
 
+  # keep 为精确文件名集合；当 keep 为 null 时收集所有 .nix 文件（供 stray 检测等场景）
   walk =
     dir: keep:
     let
@@ -27,7 +28,7 @@ let
           in
           if entry.type == "directory" then
             if lib.hasPrefix "." base || base == "result" then [ ] else go relative path
-          else if builtins.hasAttr base keep then
+          else if lib.hasSuffix ".nix" base && (keep == null || builtins.hasAttr base keep) then
             [
               {
                 inherit
@@ -98,8 +99,16 @@ let
           "default.nix"
         ];
         magicSet = lib.genAttrs magic (_: true);
-        relevantAll = walk dir magicSet;
-        relevant = lib.filter (file: file.base != "meta.nix") relevantAll;
+        # 单次遍历收集全部 .nix 文件，再按 magic / stray 拆分，避免重复扫描目录树
+        allNixFiles = walk dir null;
+        relevantAll = lib.filter (file: builtins.hasAttr file.base magicSet) allNixFiles;
+        strayFiles = lib.filter (file: !builtins.hasAttr file.base magicSet) allNixFiles;
+        strayWarned = lib.forEach strayFiles (
+          file:
+          builtins.trace "warning: file '${file.rel}' under modules/ is not a magic file and will not be auto-imported; import it explicitly from a module if needed" file
+        );
+        # deepSeq 强制遍历 strayWarned 以输出 trace 告警（副作用式警告，否则惰性永不求值）
+        relevant = builtins.deepSeq strayWarned (lib.filter (file: file.base != "meta.nix") relevantAll);
         folderOf = file: lib.removeSuffix ("/" + file.base) file.rel;
         nameOf = folder: lib.replaceStrings [ "/" ] [ "." ] folder;
         folderRecords =
