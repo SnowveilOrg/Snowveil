@@ -675,7 +675,30 @@ let
         let
           # 解析嵌套命名空间，与扁平参数合并（嵌套命名空间优先）。
           # 扁平参数通过 args_raw 读取，避免 let 递归绑定遮蔽同名参数。
-          flatOr = name: default: if builtins.hasAttr name args_raw then args_raw.${name} else default;
+          flatDeprecated = {
+            extraModules = "nixos.modules / home.modules";
+            extraNixosModules = "nixos.modules";
+            extraHomeModules = "home.modules";
+            extraSpecialArgs = "nixos.specialArgs / home.specialArgs";
+            nixpkgsConfig = "nixpkgs.config";
+            extraOverlays = "nixpkgs.overlays";
+            embedHomeManager = "home.embed";
+            homeManagerUseGlobalPkgs = "home.useGlobalPkgs";
+            extraOutputs = "outputs.extra";
+            disabledOutputs = "outputs.disabled";
+            expectedOutputs = "outputs.expected";
+          };
+          flatOr =
+            name: default:
+            if builtins.hasAttr name args_raw then
+              if builtins.hasAttr name flatDeprecated then
+                builtins.trace
+                  "warning: mkFlake flat parameter '${name}' is deprecated, migrate to '${flatDeprecated.${name}}'"
+                  args_raw.${name}
+              else
+                args_raw.${name}
+            else
+              default;
 
           # systems 未显式传入时，从发现结果推导「声明过的系统」：
           #   - 主机 meta.system（主要成本来源：避免为无关系统构建整套输出）
