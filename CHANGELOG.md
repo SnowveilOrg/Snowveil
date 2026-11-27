@@ -12,6 +12,7 @@
 - 模块名冲突报错现在一次性列出同一名字的全部冲突目录（原先按相邻配对折叠，三方及以上冲突路径不完整）。
 - 顶层 `lib.sops` 导出的裸工厂函数无法直接使用（缺少必需的 `projectRoot`），现以 `lib.mkSops { projectRoot; ... }` 工厂形式导出并在文档中说明获取方式。
 - 修复 `examples/module-overrides` 中已移除的 `gnome.nautilus` 引用（当前 nixpkgs 中为顶层 `nautilus`）。
+- 修复 flake check 中 `nodes.machine.config` 弃用警告（直接访问节点配置属性）。
 
 ### 新增
 
@@ -51,6 +52,10 @@
 - `snowveil.sops.secret` 支持传入 `config` 后返回可直接合并的普通 option 属性集。
 - `users/<name>/` 目录：用户成为一等实体，框架在对应主机自动生成 `users.users.<name>` 与 `users.groups.<name>`。
 - 扁平 mkFlake 参数现在真正输出 deprecation trace（文档早已承诺，实现缺失），提示迁移到嵌套命名空间参数。
+- doctor 新增检查：`homes/<user>/` 缺少对应 `users/<user>/meta.nix` 时报错；`packages/` 中未被任何主机选择的包发出警告。
+- `groupModules` 对 `modules/` 下非 magic `.nix` 文件输出 trace 告警（与 `hosts/` 一致）。
+- `homes/<user>/meta.nix` 支持声明 `system`，覆盖全局 home 的架构（文档此前标注为“待实现”）。
+- 新增 GitHub CI：flake check、关键 check 构建、nixfmt 与 statix 门禁。
 
 ### 移除
 
