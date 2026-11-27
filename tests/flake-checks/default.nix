@@ -1122,8 +1122,8 @@ let
       '';
       testsForHost = pkgs.runCommand "snowveil-tests-for-host" { } ''
         test ${lib.escapeShellArg exampleHostTest.name} = "vm-test-run-snowveil-nixos-desktop"
-        test ${lib.escapeShellArg exampleHostTest.nodes.machine.config.networking.hostName} = "nixos-desktop"
-        test ${toString exampleHostTest.nodes.machine.config.virtualisation.memorySize} = 256
+        test ${lib.escapeShellArg exampleHostTest.nodes.machine.networking.hostName} = "nixos-desktop"
+        test ${toString exampleHostTest.nodes.machine.virtualisation.memorySize} = 256
         touch $out
       '';
       moduleoutputs = pkgs.runCommand "snowveil-module-outputs" { } ''
