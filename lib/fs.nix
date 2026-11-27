@@ -143,9 +143,9 @@ let
         collisionDetails = lib.concatMapStringsSep "\n" (
           item:
           let
-            paths = map (folder: dir + "/" + folder) item.paths;
+            paths = map (folder: dir + "/${folder}") item.paths;
           in
-          "  - '${item.name}': ${lib.concatStringsSep ", " paths}"
+          "  - '${item.name}': ${lib.concatStringsSep ", " (map toString paths)}"
         ) collisionCheck.collisions;
         checkedFolders =
           if collisionCheck.collisions != [ ] then
@@ -182,7 +182,7 @@ let
               in
               lib.optional (p != null) p;
             metaFilePath = pathFor record.folder "meta.nix";
-            metaPath = if metaFilePath != null then metaFilePath else dir + "/" + record.folder + "/meta.nix";
+            metaPath = if metaFilePath != null then metaFilePath else dir + "/${record.folder}/meta.nix";
           in
           record
           // {

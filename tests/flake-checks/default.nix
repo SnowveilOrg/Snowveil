@@ -632,6 +632,19 @@ let
       } == [ "workstation" ];
   };
 
+  fsFixtureChecks =
+    let
+      fsTools = import ../../lib/fs.nix { inherit lib; };
+      collisionModules = repoRoot + "/tests/fixtures/collision/modules";
+      dottedModules = repoRoot + "/tests/fixtures/dotted/modules";
+    in
+    {
+      collisionFails =
+        !(builtins.tryEval (builtins.deepSeq (fsTools.groupModules collisionModules).nixos true)).success;
+      dottedSucceeds =
+        (builtins.tryEval (builtins.deepSeq (fsTools.groupModules dottedModules).nixos true)).success;
+    };
+
   profileFailureChecks = {
     invalidShape = builtins.tryEval (
       profileTools.readProfile {
@@ -1062,6 +1075,14 @@ let
           if lib.all (result: !result.success) (builtins.attrValues profileFailureChecks) then "yes" else "no"
         }" != "yes" ]; then
           echo "profile failure cases did not fail as expected" >&2
+          exit 1
+        fi
+        if [ "${if fsFixtureChecks.collisionFails then "yes" else "no"}" != "yes" ]; then
+          echo "module name collision was not detected" >&2
+          exit 1
+        fi
+        if [ "${if fsFixtureChecks.dottedSucceeds then "yes" else "no"}" != "yes" ]; then
+          echo "dotted module directory fixture failed to evaluate" >&2
           exit 1
         fi
         printf '%s\n' ok > "$out"
