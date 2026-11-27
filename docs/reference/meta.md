@@ -46,7 +46,7 @@
 
 | 字段 | 类型 | 默认值 | 作用 |
 | --- | --- | --- | --- |
-| `hosts` | list of string | 必填 | 用户关联的主机，是系统用户生成的来源。 |
+| `hosts` | list of string | `[]` | 用户关联的主机，是系统用户生成的来源；可由 `homes/<name>/<host>.nix` 自动补充。两者均无关联时报错。 |
 | `uid` | integer | 自动处理 | 用户 UID。 |
 | `extraGroups` | list of string | `[]` | 额外 Unix groups。 |
 | `hashedPasswordSecret` | string | `null` | sops 密钥名，或以 `/` 开头的密码文件路径。 |

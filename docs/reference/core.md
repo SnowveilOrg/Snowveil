@@ -244,7 +244,7 @@ inputs.snowveil.lib.version
 ## 自动发现函数
 
 - `importModules dir`：返回扁平的 `{ nixos = [ ... ]; home = [ ... ]; }`。
-- `groupModules dir`：返回 `{ nixos; home; meta; }`；两侧按目录键分组，`meta` 保存每个模块目录的依赖元数据与来源路径。
+- `groupModules dir`：返回 `{ nixos; home; meta; index; }`；两侧按目录键分组，`meta` 保存每个模块目录的依赖元数据与来源路径，`index` 为每个模块的角色归属（`role` / `common`）与文件分拣索引。
 - `flattenTree tree`：将嵌套属性集展开为点分键。
 
 无依赖约束时遍历结果按完整相对路径字典序排序；自动组合阶段会执行稳定拓扑排序。
