@@ -149,17 +149,15 @@
       disabledOutputs must be a list of strings or an attrset mapping output names to lists
       got: ${type}'';
 
-  invalidExpectedOutputs =
-    throw ''
-      error: invalid outputs.expected type
+  invalidExpectedOutputs = throw ''
+    error: invalid outputs.expected type
 
-      outputs.expected must be an attribute set'';
+    outputs.expected must be an attribute set'';
 
-  invalidExpectedOutputsMode =
-    throw ''
-      error: invalid outputs.expected.mode
+  invalidExpectedOutputsMode = throw ''
+    error: invalid outputs.expected.mode
 
-      outputs.expected.mode must be "subset" or "exact"'';
+    outputs.expected.mode must be "subset" or "exact"'';
 
   unsupportedExpectedOutputsFields =
     fields:
@@ -198,11 +196,10 @@
       must be a boolean or a list of strings
       got: ${type}'';
 
-  invalidDiagnosticsOutputs =
-    throw ''
-      error: invalid outputs.diagnostics type
+  invalidDiagnosticsOutputs = throw ''
+    error: invalid outputs.diagnostics type
 
-      outputs.diagnostics must be an attribute set'';
+    outputs.diagnostics must be an attribute set'';
 
   invalidDiagnosticsField =
     {

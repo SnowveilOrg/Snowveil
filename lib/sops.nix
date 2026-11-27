@@ -23,11 +23,7 @@ let
     commonFile = protectPath (projectRoot + "/secrets/common.yaml");
     hostFile = host: protectPath (projectRoot + "/secrets/hosts/${host}.yaml");
   };
-  effectiveLayout =
-    if sopsLayout == null then
-      defaultLayout
-    else
-      defaultLayout // sopsLayout;
+  effectiveLayout = if sopsLayout == null then defaultLayout else defaultLayout // sopsLayout;
 in
 
 rec {
