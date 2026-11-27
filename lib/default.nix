@@ -1852,5 +1852,7 @@ in
   inherit (fs) importModules flattenTree groupModules;
   inherit patches;
   source = sourceTools;
-  sops = import ./sops.nix;
+  # 工厂函数：以 { projectRoot; sopsLayout ? null } 调用后获得可用命名空间；
+  # 经 mkFlake / mkLib 绑定的 snowveil.sops 已完成实例化。
+  mkSops = import ./sops.nix;
 }

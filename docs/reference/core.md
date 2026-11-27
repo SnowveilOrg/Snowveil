@@ -257,6 +257,13 @@ inputs.snowveil.lib.version
 
 ## SOPS helper
 
+sops helper 依赖项目根目录，必须通过以下任一方式获取实例化后的命名空间：
+
+- 模块参数或 `mkLib` 绑定的 `snowveil.sops`（推荐，`mkFlake` 自动完成实例化）
+- 手动实例化：`snowveil.lib.mkSops { projectRoot = ./.; }`（可选 `sopsLayout`）
+
+实例化后的命名空间提供：
+
 - `snowveil.sops.commonFile`
 - `snowveil.sops.hostFile host`
 - `snowveil.sops.defaultFile host`
